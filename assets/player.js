@@ -130,7 +130,7 @@ function audioBox(id){
   return '<div class="pl-audio pl-yt"><div class="pl-row"><button class="pl-skip" data-d="-3" aria-label="رجوع ٣ ثواني">⏪ 3</button><button class="pl-play" aria-label="تشغيل">▶</button><button class="pl-skip" data-d="3" aria-label="تقدّم ٣ ثواني">3 ⏩</button><span class="pl-spds">'+[0.5,0.8,1,1.5,2].map(v=>'<button class="pl-spd'+(speed===v?' on':'')+'" data-s="'+v+'">'+v+'×</button>').join('')+'</span><button class="pl-ar" aria-label="روح للنص العربي">عربي ⬇</button></div><div class="pl-seekrow"><span class="pl-t pl-cur">0:00</span><div class="pl-wave pl-track" role="slider" aria-label="شريط الصوت" tabindex="0"><i></i><b class="pl-knob"></b></div><span class="pl-t pl-dur">--:--</span></div></div>';
 }
 function fmtT(t){ if(!isFinite(t)||t<0) return '--:--'; t=Math.floor(t); return Math.floor(t/60)+':'+String(t%60).padStart(2,'0'); }
-function uiTime(card){ if(!card) return; const id=card._aid; const live=A._id===id&&A.duration&&isFinite(A.duration); const d=live?A.duration:(card._dur||0); const c=live?A.currentTime:0;
+function uiTime(card){ if(!card) return; const id=card._aid; const live=!!A.src&&!!A.duration&&isFinite(A.duration)&&(A._id===id||(card&&card.classList.contains('playing'))); const d=live?A.duration:(card._dur||0); const c=live?A.currentTime:0;
   const bar=card.querySelector('.pl-wave i'), kn=card.querySelector('.pl-knob'), ce=card.querySelector('.pl-cur'), de=card.querySelector('.pl-dur'); const p=d?Math.min(100,c/d*100):0;
   if(bar) bar.style.width=p+'%'; if(kn) kn.style.left=p+'%'; if(ce) ce.textContent=fmtT(c); if(de) de.textContent=d?fmtT(d):'--:--'; }
 function seekTo(card,id,t){ const live=A._id===id&&A.src;
