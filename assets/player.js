@@ -25,6 +25,8 @@ const S=(function(){ const raw=window.STEPS.filter(s=>!s.hide); const out=[]; le
   const hasRW=out.some(x=>x.t==='recall'||x.t==='write'); const endi=out.findIndex(x=>x.t==='end');
   if(!hasRW&&endi>4){ out.splice(endi,0,{t:'write',key:(window.LESSON_ID||'l')+':sum',q:'اكتب بكلماتك: إيه أهم ٣ حاجات اتعلمتهم في الدرس ده؟ (إجابتك بتتحفظ عندك، وبتقدر ترجعلها من كارت الدرس)'}); }
   return out; })(), LID=window.LESSON_ID, M=window.AUDIO_MANIFEST||{audio:{},pdf:{}};
+/* c4 lessons carry one whole-lesson recording on the first card only: listen mode must not walk silent cards */
+const C4TRACK=/^c4_/.test(LID||'');
 function st(){ const s=state(); s.steps=s.steps||{}; s.sx=s.sx||{}; s.combo=s.combo||0; return s; }
 function sv(s){ save(s); refreshHeader(); }
 let idx=Math.min((st().steps[LID]||0),S.length-1); if(idx>=S.length-1) idx=0; // finished lessons restart
@@ -58,7 +60,9 @@ const A=new Audio(); A.preload='none'; const PRE={};
 let unlocked=false, speed=1;
 let listen=false, listenI=-1; // listen mode: learn cards play one after another, no questions
 function listenFind(from){ for(let j=from;j<S.length;j++){ if(S[j].t==='learn') return j; } return -1; }
-function listenAdv(){ if(!listen||idx!==listenI) return; const i=listenI; setTimeout(()=>{ if(listen&&idx===i) listenNext(); },500); }
+function listenAdv(){ if(!listen||idx!==listenI) return; const i=listenI; setTimeout(()=>{ if(!listen||idx!==i) return;
+  if(C4TRACK){ listen=false; const hb=document.getElementById('lhlisten'); if(hb){ hb.className=''; hb.innerHTML='<span>\u25b6</span> شغّل الدرس كله من غير أسئلة'; } const cb=document.querySelector('.pl-listen'); if(cb) cb.textContent='\ud83c\udfa7 استمع للدرس كله من غير أسئلة'; return; }
+  listenNext(); },500); }
 function listenNext(){ const j=listenFind(idx+1); if(j<0){ listen=false; idx=S.length-1; } else idx=j; render(); const sc=()=>{ try{ const t=document.getElementById('plc'); if(t) window.scrollTo({top:Math.max(0,t.getBoundingClientRect().top+scrollY-90)}); }catch(e){} }; sc(); requestAnimationFrame(sc); setTimeout(sc,150); }
 function soundOn(){ return st().mute!==true; }
 function stopAudio(){ A.onplay=A.onplaying=A.onwaiting=A.onpause=A.onended=A.ontimeupdate=A.onerror=null; stopWA(); try{A.pause()}catch(e){} document.querySelectorAll('.pl-card.playing').forEach(c=>c.classList.remove('playing')); }
@@ -243,7 +247,8 @@ function addRev(){ const cur=S[idx]; if(cur&&cur.t==='learn'){ return; } if(fals
     document.body.appendChild(o); const close=()=>{ o.remove(); }; document.getElementById('plrevx').onclick=close; o.addEventListener('click',e=>{ if(e.target===o) close(); }); }; }
 function render0(){
   stopAudio();
-  if(listen&&S[idx].t!=='learn'&&S[idx].t!=='end'&&S[idx].t!=='checkpoint'){ const j=listenFind(idx); if(j>=0) idx=j; else { listen=false; idx=S.length-1; } }
+  if(listen&&C4TRACK&&S[idx].t!=='end'&&!hasClip(S[idx].a)){ const j0=S.findIndex(x=>x.t==='learn'&&hasClip(x.a)); if(j0>=0) idx=j0; else { listen=false; idx=S.length-1; } }
+  if(listen&&S[idx].t!=='learn'&&S[idx].t!=='end'&&S[idx].t!=='checkpoint'){ const j=C4TRACK?S.findIndex(x=>x.t==='learn'&&hasClip(x.a)):listenFind(idx); if(j>=0) idx=j; else { listen=false; idx=S.length-1; } }
   if(S[idx].t==='end') listen=false;
   listenI=idx;
   if(S[idx].t==='end'&&missed.length&&!reviewed){ review(); return; }
@@ -280,7 +285,7 @@ function render0(){
   document.getElementById('plmute').onclick=()=>{ const q=st(); q.mute=soundOn(); save(q); if(q.mute) stopAudio(); else { ac(); sfx('click'); } document.getElementById('plmute').textContent=soundOn()?'🔊':'🔇'; };
   if(s.t==='section'&&!back&&idx>0) sfx('power');
   if(s.t==='learn'&&unlocked) playClip(s.a,card);
-  if(s.t==='learn'&&listen&&!hasClip(s.a)){ const i0=idx; setTimeout(()=>{ if(listen&&idx===i0) listenNext(); },3500); }
+  if(!C4TRACK&&s.t==='learn'&&listen&&!hasClip(s.a)){ const i0=idx; setTimeout(()=>{ if(listen&&idx===i0) listenNext(); },3500); }
   if((s.t==='learn'||s.t==='section')&&(idx===0||s.t==='section')&&S.some(x=>x.t==='learn'&&hasClip(x.a))){ const lb=document.createElement('button'); lb.className='pl-listen'; lb.textContent=listen?'⏹ إيقاف وضع الاستماع':'🎧 استمع للدرس كله من غير أسئلة'; lb.onclick=()=>{ if(listen){ listen=false; stopAudio(); lb.textContent='🎧 استمع للدرس كله من غير أسئلة'; return; } listen=true; unlocked=true; ac(); const s0=st(); if(s0.mute){ s0.mute=false; save(s0); } render(); }; card.insertBefore(lb,card.firstChild); }
   if(s.t==='learn'&&!unlocked&&hasClip(s.a)){ const bb=card.querySelector('.pl-play'); if(bb) bb.classList.add('pulse'); const hint=document.createElement('div'); hint.className='pl-tap'; hint.textContent='🎧 اضغط ▶ مرة واحدة وبعدها الصوت هيشتغل لوحده'; card.insertBefore(hint,card.firstChild); }
   const bk=card.querySelector('.pl-back'); if(bk) bk.onclick=()=>{ unlocked=true; sfx('click'); if(idx>0){ idx--; back=true; render(); scrollTo(0,0);} };
