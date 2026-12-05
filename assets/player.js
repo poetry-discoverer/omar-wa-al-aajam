@@ -27,7 +27,8 @@ const S=(function(){ const raw=window.STEPS.filter(s=>!s.hide); const out=[]; le
   return out; })(), LID=window.LESSON_ID, M=window.AUDIO_MANIFEST||{audio:{},pdf:{}};
 /* c4 lessons carry one whole-lesson recording on the first card only: listen mode must not walk silent cards */
 const C4TRACK=/^c4_/.test(LID||'');
-try{ if(C4TRACK&&window.C4QUIZ&&window.C4QUIZ[LID]){ const _e=S.findIndex(function(x){return x.t==='end'}); if(_e>0) S.splice(_e,0,{t:'quiz',qs:window.C4QUIZ[LID],i:_e}); } }catch(e){}
+const QREG=Object.assign({},window.C4QUIZ||{},window.C5QUIZ||{});
+try{ if(QREG[LID]){ const _e=S.findIndex(function(x){return x.t==='end'}); if(_e>0) S.splice(_e,0,{t:'quiz',qs:QREG[LID],i:_e}); } }catch(e){}
 try{ if(C4TRACK&&window.C4WRITE&&window.C4WRITE[LID]){ const _w=S.findIndex(function(x){return x.t==='end'}); if(_w>0) S.splice(_w,0,{t:'write',key:LID+':drill',noxp:1,dirAuto:1,q:window.C4WRITE[LID].q,a:window.C4WRITE[LID].a,rub:window.C4WRITE[LID].rub}); } }catch(e){}
 function st(){ const s=state(); s.steps=s.steps||{}; s.sx=s.sx||{}; s.combo=s.combo||0; return s; }
 function sv(s){ save(s); refreshHeader(); }
