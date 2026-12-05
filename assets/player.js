@@ -58,7 +58,7 @@ function burst(el){ if(RM||!el) return; const r=el.getBoundingClientRect(); cons
 function xp(n,label){ const s=st(); s.xp+=n; gained+=n; sv(s); sfx('xp'); const d=document.createElement('div'); d.className='pl-xp'; d.textContent='+'+n+(label?' '+label:''); document.body.appendChild(d); setTimeout(()=>d.remove(),1150); }
 function once(k,n,label){ const s=st(); if(s.sx[k]) return; s.sx[k]=1; sv(s); xp(n,label); }
 // ---- sound: shared <audio> element (unlocked by the first tap) + WebAudio sfx
-const A=new Audio(); A.preload='none'; const PRE={};
+const A=new Audio(); A.preload='none'; let curClip=null; const PRE={};
 let unlocked=false, speed=1;
 let listen=false, listenI=-1; // listen mode: learn cards play one after another, no questions
 function listenFind(from){ for(let j=from;j<S.length;j++){ if(S[j].t==='learn') return j; } return -1; }
@@ -111,7 +111,7 @@ function playClip(id,card){
   stopWA();
   A.onplay=A.onplaying=A.onwaiting=A.onpause=A.onended=A.ontimeupdate=A.onerror=null;
   const btn=card&&card.querySelector('.pl-play'); let failed=false;
-  A.preload='auto'; A.src=clipUrl(id); A._id=id; A.playbackRate=speed; if(card){ card.classList.add('loading'); if(btn) btn.textContent='⏳'; }
+  A.preload='auto'; if(curClip!==id){ A.src=clipUrl(id); curClip=id; } A._id=id; A.playbackRate=speed; if(card){ card.classList.add('loading'); if(btn) btn.textContent='⏳'; }
   A.onplay=()=>{ if(card&&A.currentTime<0.3) card._man=false; if(card) card._cur=null; autoTab(card); clearErr(card); if(card){ card.classList.add('loading'); } if(btn) btn.textContent='⏳'; };
   A.onwaiting=()=>{ if(card) card.classList.add('loading'); if(btn) btn.textContent='⏳'; };
   A.onplaying=()=>{ if(card){ card.classList.remove('loading'); card.classList.add('playing'); } if(btn) btn.textContent='⏸'; uiTime(card); };
